@@ -54,24 +54,37 @@ chatList=async()=>{if(cache)draw(cache);
  const [f,m,n]=await Promise.all([sb.from('friends').select('*').eq('accepted',true),sb.from('messages').select('*').or(`from_id.eq.${me},to_id.eq.${me}`).order('id',{ascending:false}).limit(200),sb.from('notes').select('*').gt('created_at',new Date(Date.now()-864e5).toISOString())]);
  if(!check(f))return;const ps=await people_(f.data.map(r=>r.from_id===me?r.to_id:r.from_id));cache={ps,msgs:m.data||[],active:n.data||[]};draw(cache)};
 
-// DM
+// DM: only new messages are added, the chat is never redrawn
 const saved={};
 function noteReply(x,own){const d=el('div','','display:flex;flex-direction:column;gap:4px;align-items:'+(own?'flex-end':'flex-start'));
  const stack=el('div','','display:flex;flex-direction:column;align-items:center;max-width:220px');
  const bubble=el('div','','background:var(--soft);border-radius:22px;padding:10px 16px;text-align:center;overflow-wrap:anywhere;margin-bottom:-8px;position:relative;z-index:1');
  if(x.note.text)bubble.append(el('div',x.note.text,'font-weight:700'));if(x.note.song)bubble.append(el('div','\u266b '+x.note.song.t,'font-size:13px'),el('div',x.note.song.a,'font-size:12px;color:var(--mute)'));
  stack.append(bubble,pfp(own?peer:prof,72));d.append(el('small',own?'You replied to their note':'Replied to your note','margin:0'),stack);return d}
-function render(list){const box=g('ms'),key=peer.id+':'+list.length+':'+(list.at(-1)?.id||0);if(box.children.length&&box.dataset.k===key)return;
- const first=!box.children.length,was=box.scrollTop,follow=first||atEnd||list.at(-1)?.from_id===me;if(first){shown=0;atEnd=true}box.textContent='';box.dataset.k=key;
- list.forEach((x,i)=>{const own=x.from_id===me,line=el('div','','display:flex;align-items:flex-end;gap:8px;'+(own?'justify-content:flex-end':''));if(!first&&x.id>shown)line.style.animation='up .25s ease-out';
-  if(!own){const a=pfp(peer,28);if(list[i+1]?.from_id===x.from_id)a.style.visibility='hidden';line.append(a)}
-  const col=el('div','','display:flex;flex-direction:column;gap:4px;max-width:75%;align-items:'+(own?'flex-end':'flex-start'));
-  if(x.note)col.append(noteReply(x,own));
-  col.append(el('div',x.body,'padding:10px 16px;border-radius:22px;white-space:pre-wrap;overflow-wrap:anywhere;'+(own?'background:var(--ink);color:var(--bg)':'background:var(--soft)')));line.append(col);box.append(line)});
- if(!list.length)box.append(el('div','No messages yet. Say hi \u2661'));shown=list.at(-1)?.id||0;
- if(first)box.scrollTop=box.scrollHeight;else{box.scrollTop=was;if(follow)box.scrollTo({top:box.scrollHeight,behavior:'smooth'})}}
-messages=async()=>{if(!peer)return;const id=peer.id;if(saved[id]&&!g('ms').children.length)render(saved[id]);
+function bubbleRow(x,own){const line=el('div','','display:flex;align-items:flex-end;gap:8px;'+(own?'justify-content:flex-end':''));
+ if(!own){line.dataset.them=1;line.append(pfp(peer,28))}
+ const col=el('div','','display:flex;flex-direction:column;gap:4px;max-width:75%;align-items:'+(own?'flex-end':'flex-start'));
+ if(x.note)col.append(noteReply(x,own));
+ col.append(el('div',x.body,'padding:10px 16px;border-radius:22px;white-space:pre-wrap;overflow-wrap:anywhere;'+(own?'background:var(--ink);color:var(--bg)':'background:var(--soft)')));line.append(col);return line}
+const toEnd=smooth=>{const m=g('ms');m.scrollTo({top:m.scrollHeight,behavior:smooth?'smooth':'auto'})};
+function render(list){const box=g('ms');if(box.dataset.p!==peer.id){box.textContent='';box.dataset.p=peer.id}
+ const first=!box.querySelector('[data-id]'),follow=first||atEnd;let added=false;
+ box.querySelector('[data-empty]')?.remove();
+ list.forEach(x=>{if(box.querySelector(`[data-id="${x.id}"]`))return;const own=x.from_id===me,row=bubbleRow(x,own);row.dataset.id=x.id;added=true;
+  const waiting=[...box.querySelectorAll('[data-tmp]')];const match=own&&waiting.find(w=>w.dataset.tmp===x.body);
+  if(match)match.replaceWith(row);else{if(!first)row.style.animation='up .2s ease-out';box.insertBefore(row,waiting[0]||null)}});
+ const rows=[...box.children];rows.forEach((r,i)=>{if(r.dataset.them)r.firstChild.style.visibility=rows[i+1]?.dataset.them?'hidden':'visible'});
+ if(!rows.length){const e=el('div','No messages yet. Say hi \u2661');e.dataset.empty=1;box.append(e)}
+ if(added&&follow)toEnd(!first)}
+messages=async()=>{if(!peer)return;const id=peer.id;if(saved[id]&&!g('ms').querySelector('[data-id]'))render(saved[id]);
  const list=check(await sb.from('messages').select('*').or(mine(id)).order('id',{ascending:false}).limit(100));if(!list||peer.id!==id)return;saved[id]=list.reverse();render(saved[id])};
+// show your message at once, keep the keyboard open
+g('sf').querySelector('button').onpointerdown=e=>e.preventDefault();
+g('sf').onsubmit=async e=>{e.preventDefault();const t=g('mi').value.trim();if(!t||!peer)return;g('mi').value='';g('mi').focus();
+ const to=peer.id,row=bubbleRow({body:t},true);row.dataset.tmp=t;row.style.cssText+=';opacity:.6;animation:up .2s ease-out';
+ g('ms').querySelector('[data-empty]')?.remove();g('ms').append(row);toEnd(true);
+ const r=await sb.from('messages').insert({to_id:to,body:t});
+ if(r.error){row.remove();g('mi').value=t;say('Not sent. Check your connection and that you\u2019re still friends.')}else messages()};
 
 // profile song
 const setSong=s=>{if(!s)return;au.preload='none';au.src=safe(s.p);g('sn').textContent='\u266b '+s.t+' \u00b7 '+s.a};
