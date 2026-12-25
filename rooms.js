@@ -3,18 +3,27 @@ if(typeof header!=='function'||typeof head==='undefined')return setTimeout(rooms
 let cur=null,live=null;const names={};
 document.head.append(el('style','#room.on{position:fixed;inset:0;height:auto;min-height:0;margin:0 auto;padding:12px 16px;overflow:hidden}#room>*{flex:none}#room #rm{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px 0}#rm>*{flex:none}#rm>:first-child{margin-top:auto}'));
 
+// room picture, or a sparkle if there is none
+function icon(r,size){const a=el('span',r.avatar_url?'':'\u2728',`flex:none;display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:35%;background:var(--soft) center/cover;font-size:${size/2}px`);if(r.avatar_url)a.style.backgroundImage=bg(r.avatar_url);return a}
+function changePic(r,done){const f=el('input');f.type='file';f.accept='image/*';f.onchange=()=>{const file=f.files[0];if(!file)return;const im=new Image();
+ im.onload=()=>{const s=Math.min(im.width,im.height),c=el('canvas');c.width=c.height=Math.min(512,s);c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,c.width,c.height);URL.revokeObjectURL(im.src);
+  c.toBlob(async blob=>{const path=`${me}/room-${r.id}.jpg`;const up=await sb.storage.from('media').upload(path,blob,{upsert:true,contentType:'image/jpeg'});if(up.error)return alert(up.error.message);
+   const url=sb.storage.from('media').getPublicUrl(path).data.publicUrl+'?v='+Date.now();const res=await sb.from('rooms').update({avatar_url:url}).eq('id',r.id);if(res.error)return alert(res.error.message);r.avatar_url=url;done()},'image/jpeg',.82)};
+ im.src=URL.createObjectURL(file)};f.click()}
+function showTitle(){title.textContent='';title.append(icon(cur,40),el('span',cur.name,'min-width:0;overflow-wrap:anywhere'))}
+
 // rooms list on the chats screen
 const bar=el('div','','display:flex;justify-content:space-between;align-items:center;margin:8px 0'),list=el('div');
 bar.append(el('b','Rooms'),btn('+ New room',async()=>{const name=(prompt('Name your room')||'').trim().slice(0,30);if(!name)return;const r=check(await sb.from('rooms').insert({name}).select().single());if(r)open_(r)}));
 head.before(bar,list);
 async function load(){const rs=check(await sb.from('rooms').select('*').order('id',{ascending:false}));if(!rs)return;list.textContent=rs.length?'':'No rooms yet \u2661';
- rs.forEach(r=>{const b=btn('\u2728 '+r.name,()=>open_(r));b.style.cssText+=';display:block;width:100%;text-align:left;margin-bottom:8px;color:var(--ink)';list.append(b)})}
-function open_(r){cur=r;box.textContent='';title.textContent=r.name;location.hash='room'}
+ rs.forEach(r=>{const b=el('button','','display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);padding:8px 0;text-align:left');b.type='button';b.onclick=()=>open_(r);b.append(icon(r,52),el('b',r.name,'min-width:0;overflow-wrap:anywhere'));list.append(b)})}
+function open_(r){cur=r;box.textContent='';showTitle();location.hash='room'}
 
 // room screen
 const page=el('main','','text-align:left');page.id='room';
 const top_=el('div','','display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px');
-const back=el('a','\u2039');back.className='back';back.href='#chats';const title=el('b','','flex:1;font-size:19px;overflow-wrap:anywhere');
+const back=el('a','\u2039');back.className='back';back.href='#chats';back.style.alignSelf='center';const title=el('b','','flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-size:19px');
 top_.append(back,title,btn('\u22ef',info));
 const box=el('div');box.id='rm';
 const form=el('form','','display:flex;gap:8px;padding:8px 0');const input=el('input','','flex:1;min-width:0;height:48px;border:1px solid var(--line);border-radius:99px;padding:0 18px;background:none;color:var(--ink)');input.placeholder='Message\u2026';input.maxLength=1000;
@@ -38,8 +47,8 @@ async function info(){const r=cur,owner=r.owner===me;
  const c=el('div','','width:100%;max-width:400px;max-height:80%;overflow-y:auto;background:var(--bg);color:var(--ink);border-radius:28px 28px 0 0;padding:20px;text-align:center');o.append(c);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);
  const item=(t,fn,dark)=>{const b=btn(t,fn,dark);b.style.cssText+=';display:block;width:100%;margin-top:8px';c.append(b)};
  const mem=(check(await sb.from('room_members').select('user_id').eq('room_id',r.id))||[]).map(m=>m.user_id);
- c.append(el('b',r.name,'font-size:20px'),el('div',(await people_(mem)).map(p=>'@'+p.username).join(', '),'margin:8px 0;overflow-wrap:anywhere'));
- if(owner){const f=check(await sb.from('friends').select('*').eq('accepted',true))||[];const ps=await people_(f.map(x=>x.from_id===me?x.to_id:x.from_id));
+ const big=icon(r,88);big.style.margin='0 auto 8px';c.append(big,el('b',r.name,'font-size:20px'),el('div',(await people_(mem)).map(p=>'@'+p.username).join(', '),'margin:8px 0;overflow-wrap:anywhere'));
+ if(owner){item('Change room picture',()=>changePic(r,()=>{o.remove();showTitle()}));const f=check(await sb.from('friends').select('*').eq('accepted',true))||[];const ps=await people_(f.map(x=>x.from_id===me?x.to_id:x.from_id));
   ps.filter(p=>!mem.includes(p.id)).forEach(p=>item('Add @'+p.username,async()=>{check(await sb.from('room_members').insert({room_id:r.id,user_id:p.id}));o.remove();info()}))}
  item(owner?'Delete room':'Leave room',async()=>{if(!confirm(owner?'Delete this room for everyone?':'Leave this room?'))return;check(owner?await sb.from('rooms').delete().eq('id',r.id):await sb.from('room_members').delete().eq('room_id',r.id).eq('user_id',me));o.remove();location.hash='chats'},true);
  item('Close',()=>o.remove())}
