@@ -82,4 +82,5 @@ addEventListener('hashchange',()=>{if(location.hash!=='#view')return;const p=pic
  a.style.backgroundImage=bg(p.av);a.style.backgroundSize='cover';a.style.backgroundPosition='center';if(p.av)a.textContent='';
  ban.style.backgroundImage=bg(p.ban);ban.style.backgroundSize='cover';ban.style.backgroundPosition='center'});
 people.length=0;find();
+document.body.append(Object.assign(document.createElement('script'),{src:'social.js'}));
 sb.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user)});
