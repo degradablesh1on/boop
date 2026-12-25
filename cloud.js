@@ -84,3 +84,4 @@ addEventListener('hashchange',()=>{if(location.hash!=='#view')return;const p=pic
 people.length=0;find();
 document.body.append(Object.assign(document.createElement('script'),{src:'social.js'}));
 sb.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user)});
+document.body.append(Object.assign(document.createElement('script'),{src:'notes.js'}));
