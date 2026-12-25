@@ -1,3 +1,9 @@
+// loading screen for people who are already logged in
+const splash=document.createElement('div');
+splash.textContent='boop ♡';splash.style.cssText='position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:var(--bg);font-size:28px;font-weight:700';
+const ready=()=>splash.remove();
+if(localStorage.getItem('sb-fdlbyyoegcyyvqlijwar-auth-token')){document.body.append(splash);setTimeout(ready,8000)}
+
 const sb=supabase.createClient('https://fdlbyyoegcyyvqlijwar.supabase.co','sb_publishable_ZDkuAUg43zoaMW9btD45FQ_fwuemIV4');
 let me=null,prof=null;
 const pics={};
@@ -23,12 +29,12 @@ async function upload(el,u){
 
 async function enter(user){
  let {data:p,error}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
- if(error)return say(error.message);
+ if(error){ready();return say(error.message)}
  if(!p){const base=(user.user_metadata.username||'user').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,15).padEnd(3,'_');
   let r=await sb.from('profiles').insert({id:user.id,username:base}).select().single();
   if(r.error&&r.error.code==='23505')r=await sb.from('profiles').insert({id:user.id,username:base+Math.floor(Math.random()*9000+1000)}).select().single();
-  if(r.error)return say(r.error.message);p=r.data}
- me=user.id;fill(p);location.hash='profile'}
+  if(r.error){ready();return say(r.error.message)}p=r.data}
+ me=user.id;fill(p);location.hash='profile';setTimeout(ready,150)}
 g('su').closest('form').onsubmit=async e=>{e.preventDefault();const u=g('su').value.trim().toLowerCase();
  if(!/^[a-z0-9_]{3,20}$/.test(u))return say('Username: 3 to 20 letters, numbers or _');
  const taken=await sb.rpc('username_taken',{name:u});
@@ -37,7 +43,7 @@ g('su').closest('form').onsubmit=async e=>{e.preventDefault();const u=g('su').va
  const {data,error}=await sb.auth.signUp({email:g('se').value,password:g('sp').value,options:{data:{username:u}}});
  if(error)return say(error.message);
  data.session?enter(data.user):say('Check your email to confirm, then log in.')};
-g('lu').closest('form').onsubmit=async e=>{e.preventDefault();const {data,error}=await sb.auth.signInWithPassword({email:g('lu').value,password:g('lp').value});error?say(error.message):enter(data.user)};
+g('lu').closest('form').onsubmit=async e=>{e.preventDefault();say('Logging in…');const {data,error}=await sb.auth.signInWithPassword({email:g('lu').value,password:g('lp').value});error?say(error.message):enter(data.user)};
 async function push(){if(!me)return false;const u=g('lu2').value.trim();
  const r=await sb.from('profiles').update({display_name:g('en').value.trim()||null,bio:g('eb').value,status:g('si').value,link_name:g('ln').value,link_url:u?(/^https?:\/\//i.test(u)?u:'https://'+u):null}).eq('id',me).select().single();
  if(r.error){say(r.error.message);return false}
@@ -82,6 +88,6 @@ addEventListener('hashchange',()=>{if(location.hash!=='#view')return;const p=pic
  a.style.backgroundImage=bg(p.av);a.style.backgroundSize='cover';a.style.backgroundPosition='center';if(p.av)a.textContent='';
  ban.style.backgroundImage=bg(p.ban);ban.style.backgroundSize='cover';ban.style.backgroundPosition='center'});
 people.length=0;find();
-document.body.append(Object.assign(document.createElement('script'),{src:'social.js'}));
-sb.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user)});
-document.body.append(Object.assign(document.createElement('script'),{src:'notes.js'}));
+// download both extra files together, run them in order
+for(const src of ['social.js','notes.js'])document.body.append(Object.assign(document.createElement('script'),{src,async:false}));
+sb.auth.getSession().then(({data})=>{data.session?enter(data.session.user):ready()}).catch(ready);
