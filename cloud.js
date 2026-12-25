@@ -88,6 +88,6 @@ addEventListener('hashchange',()=>{if(location.hash!=='#view')return;const p=pic
  a.style.backgroundImage=bg(p.av);a.style.backgroundSize='cover';a.style.backgroundPosition='center';if(p.av)a.textContent='';
  ban.style.backgroundImage=bg(p.ban);ban.style.backgroundSize='cover';ban.style.backgroundPosition='center'});
 people.length=0;find();
-// download both extra files together, run them in order
-for(const src of ['social.js','notes.js'])document.body.append(Object.assign(document.createElement('script'),{src,async:false}));
+// download the extra files together, run them in order
+for(const src of ['social.js','notes.js','safety.js'])document.body.append(Object.assign(document.createElement('script'),{src,async:false}));
 sb.auth.getSession().then(({data})=>{data.session?enter(data.session.user):ready()}).catch(ready);
