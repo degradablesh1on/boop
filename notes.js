@@ -3,7 +3,11 @@ if(typeof chatList!=='function')return setTimeout(boot,100);
 for(const k in chats)delete chats[k];
 const prev=new Audio();
 const safe=u=>/^https:\/\//.test(u||'')?u:'';
-document.head.append(el('style','#ov>div>*{flex:none}'));
+document.head.append(el('style','#ov>div>*{flex:none}#dm.on{position:fixed;inset:0;height:auto;margin:0 auto;overflow:hidden}#dm #ms{touch-action:pan-y;-webkit-overflow-scrolling:touch}'));
+// stay where the person scrolled when the browser bar or keyboard resizes the screen
+let atEnd=true,pos=0;
+g('ms').addEventListener('scroll',()=>{const m=g('ms');pos=m.scrollTop;atEnd=m.scrollHeight-m.scrollTop-m.clientHeight<60});
+addEventListener('resize',()=>{const m=g('ms');m.scrollTop=atEnd?m.scrollHeight:pos});
 const field=(ph)=>{const i=el('input','','flex:1;min-width:0;height:46px;border:1px solid var(--line);border-radius:99px;padding:0 16px;background:none;color:var(--ink)');i.placeholder=ph;return i};
 const sheet=(full)=>{close();const o=el('div','','position:fixed;inset:0;z-index:20;display:flex;justify-content:center;align-items:flex-end;background:rgba(0,0,0,.4)');o.id='ov';
  const c=el('div','','width:100%;max-width:400px;max-height:100%;overflow-y:auto;background:var(--bg);color:var(--ink);padding:20px 20px 28px;display:flex;flex-direction:column;align-items:center;gap:18px;'+(full?'height:100%':'border-radius:28px 28px 0 0'));
@@ -52,15 +56,20 @@ chatList=async()=>{if(cache)draw(cache);
 
 // DM
 const saved={};
+function noteReply(x,own){const d=el('div','','display:flex;flex-direction:column;gap:4px;align-items:'+(own?'flex-end':'flex-start'));
+ const stack=el('div','','display:flex;flex-direction:column;align-items:center;max-width:220px');
+ const bubble=el('div','','background:var(--soft);border-radius:22px;padding:10px 16px;text-align:center;overflow-wrap:anywhere;margin-bottom:-8px;position:relative;z-index:1');
+ if(x.note.text)bubble.append(el('div',x.note.text,'font-weight:700'));if(x.note.song)bubble.append(el('div','\u266b '+x.note.song.t,'font-size:13px'),el('div',x.note.song.a,'font-size:12px;color:var(--mute)'));
+ stack.append(bubble,pfp(own?peer:prof,72));d.append(el('small',own?'You replied to their note':'Replied to your note','margin:0'),stack);return d}
 function render(list){const box=g('ms'),key=peer.id+':'+list.length+':'+(list.at(-1)?.id||0);if(box.children.length&&box.dataset.k===key)return;
- const first=!box.children.length,was=box.scrollTop;if(first)shown=0;box.textContent='';box.dataset.k=key;
+ const first=!box.children.length,was=box.scrollTop,follow=first||atEnd||list.at(-1)?.from_id===me;if(first){shown=0;atEnd=true}box.textContent='';box.dataset.k=key;
  list.forEach((x,i)=>{const own=x.from_id===me,line=el('div','','display:flex;align-items:flex-end;gap:8px;'+(own?'justify-content:flex-end':''));if(!first&&x.id>shown)line.style.animation='up .25s ease-out';
   if(!own){const a=pfp(peer,28);if(list[i+1]?.from_id===x.from_id)a.style.visibility='hidden';line.append(a)}
   const col=el('div','','display:flex;flex-direction:column;gap:4px;max-width:75%;align-items:'+(own?'flex-end':'flex-start'));
-  if(x.note)col.append(el('small',own?'You replied to their note':'Replied to your note','margin:0'),el('div',[x.note.song?'\u266b '+x.note.song.t+' \u00b7 '+x.note.song.a:'',x.note.text].filter(Boolean).join('\n'),'white-space:pre-wrap;border:1px solid var(--line);border-radius:18px;padding:8px 14px;text-align:center'));
+  if(x.note)col.append(noteReply(x,own));
   col.append(el('div',x.body,'padding:10px 16px;border-radius:22px;white-space:pre-wrap;overflow-wrap:anywhere;'+(own?'background:var(--ink);color:var(--bg)':'background:var(--soft)')));line.append(col);box.append(line)});
  if(!list.length)box.append(el('div','No messages yet. Say hi \u2661'));shown=list.at(-1)?.id||0;
- if(first)box.scrollTop=box.scrollHeight;else{box.scrollTop=was;box.scrollTo({top:box.scrollHeight,behavior:'smooth'})}}
+ if(first)box.scrollTop=box.scrollHeight;else{box.scrollTop=was;if(follow)box.scrollTo({top:box.scrollHeight,behavior:'smooth'})}}
 messages=async()=>{if(!peer)return;const id=peer.id;if(saved[id]&&!g('ms').children.length)render(saved[id]);
  const list=check(await sb.from('messages').select('*').or(mine(id)).order('id',{ascending:false}).limit(100));if(!list||peer.id!==id)return;saved[id]=list.reverse();render(saved[id])};
 
