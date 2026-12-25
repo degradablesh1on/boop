@@ -1,5 +1,8 @@
 (function safety(){
 if(typeof header!=='function')return setTimeout(safety,100);
+// logged out people only get the welcome, log in and sign up screens
+const guard=async()=>{if(['','#welcome','#login','#signup'].includes(location.hash))return;const {data}=await sb.auth.getSession();if(!data.session)location.hash='welcome'};
+addEventListener('hashchange',guard);guard();
 let hidden=new Set();
 const close=()=>document.getElementById('safe')?.remove();
 addEventListener('hashchange',close);
