@@ -1,7 +1,7 @@
 (function rooms(){
 if(typeof header!=='function'||typeof head==='undefined')return setTimeout(rooms,100);
 let cur=null,live=null;const names={};
-document.head.append(el('style','#room.on{position:fixed;inset:0;height:auto;margin:0 auto;padding:12px 16px;overflow:hidden}#room>*{flex:none}#room #rm{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px 0}#rm>*{flex:none}#rm>:first-child{margin-top:auto}'));
+document.head.append(el('style','#room.on{position:fixed;inset:0;height:auto;min-height:0;margin:0 auto;padding:12px 16px;overflow:hidden}#room>*{flex:none}#room #rm{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px 0}#rm>*{flex:none}#rm>:first-child{margin-top:auto}'));
 
 // rooms list on the chats screen
 const bar=el('div','','display:flex;justify-content:space-between;align-items:center;margin:8px 0'),list=el('div');
