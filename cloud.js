@@ -29,6 +29,9 @@ async function enter(user){
  me=user.id;fill(p);location.hash='profile'}
 g('su').closest('form').onsubmit=async e=>{e.preventDefault();const u=g('su').value.trim().toLowerCase();
  if(!/^[a-z0-9_]{3,20}$/.test(u))return say('Username: 3 to 20 letters, numbers or _');
+ const taken=await sb.rpc('username_taken',{name:u});
+ if(taken.error)return say('Couldn’t check that username. Try again.');
+ if(taken.data)return say('That username is taken');
  const {data,error}=await sb.auth.signUp({email:g('se').value,password:g('sp').value,options:{data:{username:u}}});
  if(error)return say(error.message);
  data.session?enter(data.user):say('Check your email to confirm, then log in.')};
