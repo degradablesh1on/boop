@@ -26,9 +26,15 @@ if(location.hash==='#dm'&&peer)header();
 // other people's profile
 const more=btn('\u22ef Block or report',async()=>{const r=await sb.from('profiles').select('id,username').eq('username',g('vu').textContent.slice(1)).single();if(r.data)menu(r.data)});
 g('vm').after(more);
-// gear menu: blocked list
+// gear menu: a drawer that slides over the profile
+document.head.append(el('style','#box:not([hidden]){position:fixed;top:0;bottom:0;right:0;width:min(78%,300px);margin:0;z-index:15;overflow-y:auto;background:var(--bg);padding:calc(20px + env(safe-area-inset-top,0px)) 16px;border-radius:28px 0 0 28px;box-shadow:0 0 0 100vmax rgba(0,0,0,.4);text-align:center;animation:drawer .2s ease-out}@keyframes drawer{from{transform:translateX(100%)}}#box .btn{font-size:16px}'));
+const top_=el('div','','display:flex;justify-content:space-between;align-items:center;margin-bottom:8px');
+top_.append(el('b','boop \u2661','font-size:22px'),btn('\u2715',()=>{g('box').hidden=true}));g('box').prepend(top_);
+// tapping outside only closes the drawer
+document.addEventListener('click',e=>{const box=g('box');if(box.hidden||box.contains(e.target)||g('ed').contains(e.target))return;e.preventDefault();e.stopPropagation();box.hidden=true},true);
+// blocked list
 const list=el('button','Blocked people');list.type='button';list.className='btn ghost';g('box').append(list);
-list.onclick=async()=>{const ps=await myBlocks(),c=sheet('Blocked people');if(!ps.length)c.append(el('div','Nobody blocked \u2661'));
+list.onclick=async()=>{g('box').hidden=true;const ps=await myBlocks(),c=sheet('Blocked people');if(!ps.length)c.append(el('div','Nobody blocked \u2661'));
  ps.forEach(p=>option(c,'Unblock @'+p.username,async()=>{await sb.from('blocks').delete().eq('blocked',p.id);await myBlocks();close()}));option(c,'Close',close,true)};
 // hide blocked people from search
 const baseFind=find;find=()=>{baseFind();g('res').querySelectorAll('button').forEach(b=>{if(hidden.has(b.querySelector('b').textContent))b.remove()})};
