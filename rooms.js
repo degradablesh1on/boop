@@ -1,0 +1,52 @@
+(function rooms(){
+if(typeof header!=='function'||typeof head==='undefined')return setTimeout(rooms,100);
+let cur=null,live=null;const names={};
+document.head.append(el('style','#room.on{position:fixed;inset:0;height:auto;margin:0 auto;padding:12px 16px;overflow:hidden}#room>*{flex:none}#room #rm{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px 0}#rm>*{flex:none}#rm>:first-child{margin-top:auto}'));
+
+// rooms list on the chats screen
+const bar=el('div','','display:flex;justify-content:space-between;align-items:center;margin:8px 0'),list=el('div');
+bar.append(el('b','Rooms'),btn('+ New room',async()=>{const name=(prompt('Name your room')||'').trim().slice(0,30);if(!name)return;const r=check(await sb.from('rooms').insert({name}).select().single());if(r)open_(r)}));
+head.before(bar,list);
+async function load(){const rs=check(await sb.from('rooms').select('*').order('id',{ascending:false}));if(!rs)return;list.textContent=rs.length?'':'No rooms yet \u2661';
+ rs.forEach(r=>{const b=btn('\u2728 '+r.name,()=>open_(r));b.style.cssText+=';display:block;width:100%;text-align:left;margin-bottom:8px;color:var(--ink)';list.append(b)})}
+function open_(r){cur=r;box.textContent='';title.textContent=r.name;location.hash='room'}
+
+// room screen
+const page=el('main','','text-align:left');page.id='room';
+const top_=el('div','','display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px');
+const back=el('a','\u2039');back.className='back';back.href='#chats';const title=el('b','','flex:1;font-size:19px;overflow-wrap:anywhere');
+top_.append(back,title,btn('\u22ef',info));
+const box=el('div');box.id='rm';
+const form=el('form','','display:flex;gap:8px;padding:8px 0');const input=el('input','','flex:1;min-width:0;height:48px;border:1px solid var(--line);border-radius:99px;padding:0 18px;background:none;color:var(--ink)');input.placeholder='Message\u2026';input.maxLength=1000;
+const send=btn('Send',null,true);send.type='submit';send.onpointerdown=e=>e.preventDefault();form.append(input,send);
+page.append(top_,box,form);g('chats').after(page);
+form.onsubmit=async e=>{e.preventDefault();const body=input.value.trim();if(!body||!cur)return;input.value='';const r=await sb.from('room_messages').insert({room_id:cur.id,body});if(r.error){input.value=body;alert('Not sent: '+r.error.message)}else messages()};
+
+async function messages(){if(!cur)return;const id=cur.id;const rows=check(await sb.from('room_messages').select('*').eq('room_id',id).order('id',{ascending:false}).limit(100));if(!rows||cur.id!==id)return;
+ const need=[...new Set(rows.map(x=>x.from_id))].filter(u=>!names[u]);(await people_(need)).forEach(p=>names[p.id]=p);
+ const follow=!box.querySelector('[data-id]')||box.scrollHeight-box.scrollTop-box.clientHeight<80;let added=false;box.querySelector('[data-empty]')?.remove();
+ rows.reverse().forEach(x=>{if(box.querySelector(`[data-id="${x.id}"]`))return;const own=x.from_id===me,p=names[x.from_id]||{username:'someone'};added=true;
+  const d=el('div','','display:flex;flex-direction:column;align-items:'+(own?'flex-end':'flex-start'));d.dataset.id=x.id;
+  if(!own){const n=el('small','@'+p.username,'margin:0 10px 2px;color:var(--mute)');n.onclick=async()=>{if(confirm('Report this message from @'+p.username+'?'))check(await sb.from('reports').insert({reported:x.from_id,reason:('Room message: '+x.body).slice(0,200)}))};d.append(n)}
+  d.append(el('div',x.body,'max-width:80%;padding:10px 16px;border-radius:22px;white-space:pre-wrap;overflow-wrap:anywhere;'+(own?'background:var(--ink);color:var(--bg)':'background:var(--soft)')));box.append(d)});
+ if(!box.children.length){const e=el('div','Say hi to the room \u2661');e.dataset.empty=1;box.append(e)}
+ if(added&&follow)box.scrollTop=box.scrollHeight}
+
+// members, add friends, leave or delete
+async function info(){const r=cur,owner=r.owner===me;
+ const o=el('div','','position:fixed;inset:0;z-index:25;display:flex;justify-content:center;align-items:flex-end;background:rgba(0,0,0,.4)');o.id='rinfo';
+ const c=el('div','','width:100%;max-width:400px;max-height:80%;overflow-y:auto;background:var(--bg);color:var(--ink);border-radius:28px 28px 0 0;padding:20px;text-align:center');o.append(c);o.onclick=e=>{if(e.target===o)o.remove()};document.body.append(o);
+ const item=(t,fn,dark)=>{const b=btn(t,fn,dark);b.style.cssText+=';display:block;width:100%;margin-top:8px';c.append(b)};
+ const mem=(check(await sb.from('room_members').select('user_id').eq('room_id',r.id))||[]).map(m=>m.user_id);
+ c.append(el('b',r.name,'font-size:20px'),el('div',(await people_(mem)).map(p=>'@'+p.username).join(', '),'margin:8px 0;overflow-wrap:anywhere'));
+ if(owner){const f=check(await sb.from('friends').select('*').eq('accepted',true))||[];const ps=await people_(f.map(x=>x.from_id===me?x.to_id:x.from_id));
+  ps.filter(p=>!mem.includes(p.id)).forEach(p=>item('Add @'+p.username,async()=>{check(await sb.from('room_members').insert({room_id:r.id,user_id:p.id}));o.remove();info()}))}
+ item(owner?'Delete room':'Leave room',async()=>{if(!confirm(owner?'Delete this room for everyone?':'Leave this room?'))return;check(owner?await sb.from('rooms').delete().eq('id',r.id):await sb.from('room_members').delete().eq('room_id',r.id).eq('user_id',me));o.remove();location.hash='chats'},true);
+ item('Close',()=>o.remove())}
+
+const route=onhashchange;
+onhashchange=()=>{document.getElementById('rinfo')?.remove();if(location.hash==='#room'&&me){if(!cur){location.hash='chats';return}g('box').hidden=true;document.querySelectorAll('main').forEach(m=>m.classList.toggle('on',m===page));scrollTo(0,0)}else route()};
+function refresh(){if(!me)return;if(!live)live=sb.channel('rooms').on('postgres_changes',{event:'INSERT',schema:'public',table:'room_messages'},()=>{if(location.hash==='#room')messages()}).subscribe();
+ if(location.hash==='#chats')load();if(location.hash==='#room')messages()}
+addEventListener('hashchange',refresh);refresh();
+})();
