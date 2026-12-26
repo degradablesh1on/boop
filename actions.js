@@ -29,7 +29,8 @@ for(const c of chats_){
  c.box.addEventListener('contextmenu',e=>{const row=e.target.closest('[data-id]');if(!row||!c.bubble(row).contains(e.target))return;e.preventDefault();menu(c,row)})}
 
 const close=()=>document.getElementById('act')?.remove();
-function menu(c,row){close();const id=row.dataset.id,b=c.bubble(row),text=(b.textContent||'\ud83d\udcf7 Photo'),own=row.style.justifyContent==='flex-end'||row.style.alignItems==='flex-end';
+// other people's rows are marked, so anything unmarked is yours
+function menu(c,row){close();const id=row.dataset.id,b=c.bubble(row),text=(b.textContent||'\ud83d\udcf7 Photo'),own=!row.dataset.them&&!row.dataset.from;
  const name=own?prof.username:c.table==='messages'?peer.username:(row.querySelector('small')?.textContent||'').replace('@','');
  const o=el('div','','position:fixed;inset:0;z-index:25;display:flex;justify-content:center;align-items:flex-end;background:rgba(0,0,0,.4)');o.id='act';
  const s=el('div','','width:100%;max-width:400px;background:var(--bg);color:var(--ink);border-radius:28px 28px 0 0;padding:16px 20px 24px;display:flex;flex-direction:column;gap:8px');o.append(s);o.onclick=e=>{if(e.target===o)close()};document.body.append(o);
