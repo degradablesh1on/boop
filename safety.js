@@ -2,6 +2,23 @@
 if(typeof header!=='function')return setTimeout(safety,100);
 // group rooms and photos live in their own files
 for(const src of ['rooms.js','photos.js'])document.body.append(Object.assign(document.createElement('script'),{src}));
+// password reset: email a link, then choose a new password
+const forgot=document.querySelector('[data-t^="Password reset"]');
+if(forgot)forgot.onclick=async e=>{e.preventDefault();const email=g('lu').value.trim();if(!email.includes('@'))return say('Type your email above first');
+ say('Sending\u2026');const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+'?reset=1'});
+ say(r.error?'Couldn\u2019t send: '+r.error.message:'If that email has an account, a reset link is on its way \u2661')};
+if(new URLSearchParams(location.search).has('reset'))newPassword();
+async function newPassword(){const {data}=await sb.auth.getSession();
+ const o=el('div','','position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink)');
+ const f=el('form','','width:100%;max-width:360px;text-align:center;display:flex;flex-direction:column;gap:12px');o.append(f);document.body.append(o);
+ const leave=()=>{history.replaceState(null,'',location.pathname+location.hash);o.remove()};
+ const field=label=>{const i=el('input','','height:52px;flex:none;border:1px solid var(--line);border-radius:99px;padding:0 20px;background:none;color:var(--ink)');i.type='password';i.placeholder=label;i.setAttribute('aria-label',label);i.required=true;i.minLength=8;i.autocomplete='new-password';return i};
+ if(!data.session){f.append(el('b','This reset link has expired','font-size:22px'),el('div','Ask for a new one from the log in screen.'),btn('OK',()=>{leave();location.hash='login'},true));return}
+ const a=field('New password'),b=field('Type it again'),msg=el('div'),go=btn('Save password',null,true);go.type='submit';
+ f.append(el('b','boop \u2661','font-size:28px'),el('div','Choose a new password (8+ characters)'),a,b,go,msg,btn('Cancel',leave));
+ f.onsubmit=async e=>{e.preventDefault();if(a.value!==b.value){msg.textContent='Those don\u2019t match';return}
+  msg.textContent='Saving\u2026';const r=await sb.auth.updateUser({password:a.value});if(r.error){msg.textContent=r.error.message;return}
+  msg.textContent='Password changed \u2661';setTimeout(leave,1200)}}
 // logged out people only get the welcome, log in and sign up screens
 const guard=async()=>{if(['','#welcome','#login','#signup'].includes(location.hash))return;const {data}=await sb.auth.getSession();if(!data.session)location.hash='welcome'};
 addEventListener('hashchange',guard);guard();
