@@ -1,6 +1,8 @@
 (function photos(){
 if(typeof messages!=='function'||!g('sf')||!g('rm'))return setTimeout(photos,100);
 const urls={};let room=null;
+// keep pfps in rooms sized to their circle
+document.head.append(el('style','#rm [data-from]>span:first-child{background-size:cover!important;background-position:center!important}'));
 // note which room is open whenever its messages are loaded
 const from=sb.from.bind(sb);
 sb.from=t=>{const q=from(t);if(t==='room_messages'){const select=q.select.bind(q);q.select=(...a)=>{const f=select(...a),eq=f.eq.bind(f);f.eq=(c,v)=>{if(c==='room_id')room=v;return eq(c,v)};return f}}return q};
