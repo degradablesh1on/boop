@@ -1,7 +1,7 @@
 (function nav(){
 if(typeof chatList!=='function'||!g('ch')||!g('fd'))return setTimeout(nav,100);
-// replies, pins and unsend live in their own file
-document.body.append(Object.assign(document.createElement('script'),{src:'actions.js'}));
+// replies, pins, unsend, seen and active status live in their own files
+for(const src of ['actions.js','status.js'])document.body.append(Object.assign(document.createElement('script'),{src}));
 document.head.append(el('style','#profile nav{display:none}#bnav{position:fixed;z-index:14;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(94%,380px);display:flex;justify-content:space-between;padding:6px;background:var(--bg);border:2px solid var(--ink);border-radius:99px}#bnav[hidden]{display:none}#bnav button{flex:1;border:0;background:none;color:var(--ink);border-radius:99px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700}#bnav button[aria-current]{background:var(--ink);color:var(--bg);transform:rotate(-3deg)}#bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}body.nav main.on{padding-bottom:96px}'));
 const icons={
  Chat:'<path d="M4 12c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5-3.6 7.5-8 7.5c-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.4 15.2 4 13.7 4 12z"/><path d="M12 15c-4-2.4-2.6-6 0-3.6 2.6-2.4 4 1.2 0 3.6z"/>',
