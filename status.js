@@ -16,11 +16,14 @@ const activeBar=el('div','','color:var(--mute);margin:6px 0;overflow-wrap:anywhe
 const note=el('small','','margin:0;color:var(--mute);text-align:center');
 g('room').querySelector('#rm').before(note);
 
-function seen(box,text){const old=box.querySelector('[data-seenby]');
+// little pfps of whoever has seen your last message
+function seen(box,who){const old=box.querySelector('[data-seenby]');
  const mine_=[...box.querySelectorAll('[data-id]')].filter(r=>!r.dataset.them&&!r.dataset.from).pop();
- if(!text||!mine_){old?.remove();return}
- if(old&&old.textContent===text&&old.previousElementSibling===mine_)return;
- old?.remove();const s=el('small',text,'margin:0 6px;text-align:right;color:var(--mute);align-self:flex-end');s.dataset.seenby=1;
+ if(!who.length||!mine_){old?.remove();return}
+ const key=who.map(p=>p.id+p.avatar_url).join();
+ if(old&&old.dataset.seenby===key&&old.previousElementSibling===mine_)return;
+ old?.remove();const s=el('div','','display:flex;flex-wrap:wrap;justify-content:flex-end;align-self:flex-end;gap:3px;margin:0 6px');s.dataset.seenby=key;
+ who.forEach(p=>{const a=pfp(p,18);a.title='Seen by @'+p.username;a.setAttribute('role','img');a.setAttribute('aria-label',a.title);s.append(a)});
  const atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<60;mine_.after(s);if(atEnd)box.scrollTop=box.scrollHeight}
 
 const lastId=box=>Math.max(0,...[...box.querySelectorAll('[data-id]')].map(r=>+r.dataset.id));
@@ -34,15 +37,15 @@ async function tick(){if(busy||document.hidden||!me)return;busy=true;try{
   if(name){let a=name.querySelector('small');if(!a){a=el('small','','display:block;margin:0;font-weight:400;color:var(--mute)');name.append(a)}const t=online.has(peer.id)?'\ud83d\udfe2 Active now':'';if(a.textContent!==t)a.textContent=t}
   await mark('dm:'+peer.id,lastId(box));
   const r=await sb.from('reads').select('last_id').eq('user_id',peer.id).eq('chat','dm:'+me).maybeSingle();
-  if(location.hash==='#dm')seen(box,myLast(box)&&r.data?.last_id>=myLast(box)?'Seen':'')}
+  if(location.hash==='#dm')seen(box,myLast(box)&&r.data?.last_id>=myLast(box)?[peer]:[])}
  if(h==='#room'&&room){const box=g('rm'),chat='room:'+room;
   await mark(chat,lastId(box));
   const m=await sb.from('room_members').select('user_id').eq('room_id',room);
   const n=(m.data||[]).filter(x=>x.user_id!==me&&online.has(x.user_id)).length;note.textContent=n?'\ud83d\udfe2 '+n+' active now':'';
   const r=await sb.from('reads').select('user_id,last_id').eq('chat',chat).neq('user_id',me);
   const ids=myLast(box)?(r.data||[]).filter(x=>x.last_id>=myLast(box)).map(x=>x.user_id):[];
-  const names=(await people_(ids)).map(p=>'@'+p.username);
-  if(location.hash==='#room')seen(box,names.length?'Seen by '+names.join(', '):'')}
+  const who=await people_(ids);
+  if(location.hash==='#room')seen(box,who)}
  if(h==='#chats'){const f=await sb.from('friends').select('*').eq('accepted',true);
   const ids=(f.data||[]).map(x=>x.from_id===me?x.to_id:x.from_id).filter(id=>online.has(id));
   const names=(await people_(ids)).map(p=>'@'+p.username);activeBar.textContent=names.length?'\ud83d\udfe2 Active: '+names.join(', '):''}
