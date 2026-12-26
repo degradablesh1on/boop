@@ -1,7 +1,7 @@
 (function rooms(){
 if(typeof header!=='function'||typeof head==='undefined')return setTimeout(rooms,100);
 let cur=null,live=null;const names={};
-document.head.append(el('style','#room.on{position:fixed;inset:0;height:auto;min-height:0;margin:0 auto;padding:12px 16px;overflow:hidden}#room>*{flex:none}#room #rm{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:10px 0}#rm>*{flex:none}#rm>:first-child{margin-top:auto}'));
+document.head.append(el('style','#room.on{position:fixed;inset:0;height:auto;min-height:0;margin:0 auto;padding:12px 16px;overflow:hidden}#room>*{flex:none}#room #rm{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:10px 0}#rm>*{flex:none}#rm>:first-child{margin-top:auto}#sf,#room form{gap:6px!important}#sf>label,#sf input,#room form input{min-width:0}#sf>button,#room form>button{flex:none;padding:0 14px!important;min-height:48px}'));
 
 // room picture, or a sparkle if there is none
 function icon(r,size){const a=el('span',r.avatar_url?'':'\u2728',`flex:none;display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:35%;background:var(--soft) center/cover;font-size:${size/2}px`);if(r.avatar_url)a.style.backgroundImage=bg(r.avatar_url);return a}
@@ -32,10 +32,13 @@ page.append(top_,box,form);g('chats').after(page);
 
 const toEnd=smooth=>box.scrollTo({top:box.scrollHeight,behavior:smooth?'smooth':'auto'});
 const bubble=(body,own)=>el('div',body,'max-width:80%;padding:10px 16px;border-radius:22px;white-space:pre-wrap;overflow-wrap:anywhere;'+(own?'background:var(--ink);color:var(--bg)':'background:var(--soft)'));
-const column=own=>el('div','','display:flex;flex-direction:column;align-items:'+(own?'flex-end':'flex-start'));
+const column=own=>el('div','','position:relative;display:flex;flex-direction:column;align-items:'+(own?'flex-end':'flex-start')+(own?'':';padding-left:36px'));
+// name on the first message of a group, pfp on the last one
+function group(){const rows=[...box.children];rows.forEach((d,i)=>{const who=d.dataset.from;if(!who)return;const name=d.querySelector('small'),pic=d.firstChild;
+  name.style.display=rows[i-1]?.dataset.from===who?'none':'';pic.style.visibility=rows[i+1]?.dataset.from===who?'hidden':'visible'})}
 // your message shows at once, faded until it is sent
 form.onsubmit=async e=>{e.preventDefault();const body=input.value.trim();if(!body||!cur)return;input.value='';input.focus();
- const d=column(true);d.dataset.tmp=body;d.style.cssText+=';opacity:.6;animation:up .2s ease-out';d.append(bubble(body,true));box.querySelector('[data-empty]')?.remove();box.append(d);toEnd(true);
+ const d=column(true);d.dataset.tmp=body;d.style.cssText+=';opacity:.6;animation:up .2s ease-out';d.append(bubble(body,true));box.querySelector('[data-empty]')?.remove();box.append(d);group();toEnd(true);
  const r=await sb.from('room_messages').insert({room_id:cur.id,body});if(r.error){d.remove();input.value=body;alert('Not sent: '+r.error.message)}else messages()};
 
 // only new messages are added, so the chat never redraws
@@ -44,10 +47,12 @@ async function messages(){if(!cur)return;const id=cur.id;const rows=check(await 
  const first=!box.querySelector('[data-id]'),follow=first||box.scrollHeight-box.scrollTop-box.clientHeight<120;let added=false;box.querySelector('[data-empty]')?.remove();
  rows.reverse().forEach(x=>{if(box.querySelector(`[data-id="${x.id}"]`))return;const own=x.from_id===me,p=names[x.from_id]||{username:'someone'};added=true;
   const d=column(own);d.dataset.id=x.id;
-  if(!own){const n=el('small','@'+p.username,'margin:0 10px 2px;color:var(--mute)');n.onclick=async()=>{if(confirm('Report this message from @'+p.username+'?'))check(await sb.from('reports').insert({reported:x.from_id,reason:('Room message: '+x.body).slice(0,200)}))};d.append(n)}
+  if(!own){d.dataset.from=x.from_id;const pic=pfp(p,28);pic.style.cssText+=';position:absolute;left:0;bottom:0';
+   const n=el('small','@'+p.username,'margin:0 10px 2px;color:var(--mute)');n.onclick=async()=>{if(confirm('Report this message from @'+p.username+'?'))check(await sb.from('reports').insert({reported:x.from_id,reason:('Room message: '+x.body).slice(0,200)}))};d.append(pic,n)}
   d.append(bubble(x.body,own));
   const waiting=[...box.querySelectorAll('[data-tmp]')],match=own&&waiting.find(w=>w.dataset.tmp===x.body);
   if(match)match.replaceWith(d);else{if(!first)d.style.animation='up .2s ease-out';box.insertBefore(d,waiting[0]||null)}});
+ group();
  if(!box.children.length){const e=el('div','Say hi to the room \u2661');e.dataset.empty=1;box.append(e)}
  if(added&&follow)toEnd(!first)}
 
