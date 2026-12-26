@@ -1,4 +1,5 @@
 (function photos(){
+if(!document.getElementById('navjs')){const s=document.createElement('script');s.id='navjs';s.src='nav.js';document.body.append(s)}
 if(typeof messages!=='function'||!g('sf')||!g('rm'))return setTimeout(photos,100);
 const urls={};let room=null;
 // keep pfps in rooms sized to their circle
