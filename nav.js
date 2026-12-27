@@ -19,4 +19,27 @@ const where={'#chats':'Chat','#inbox':'Chat','#find':'Find','#view':'Find','#pla
 function update(){const now=where[location.hash];bar.hidden=!now||!me;document.body.classList.toggle('nav',!bar.hidden);
  for(const n in tabs)n===now?tabs[n].setAttribute('aria-current','page'):tabs[n].removeAttribute('aria-current')}
 addEventListener('hashchange',update);update();setTimeout(update,1500);
+
+// Find: recent searches first, people only show up once you search
+const render=find,res=g('res');let turn=0;
+const key=()=>'boop-history-'+me;
+const history_=()=>{try{return JSON.parse(localStorage.getItem(key()))||[]}catch{return[]}};
+const keep=list=>{try{localStorage.setItem(key(),JSON.stringify(list.slice(0,10)))}catch{}};
+function fill_(rows){people.length=0;rows.forEach(p=>{pics['@'+p.username]={av:p.avatar_url,ban:p.banner_url};people.push([p.username,p.display_name||p.username,'\ud83d\ude42',p.status||'\u2661',p.bio||''])})}
+async function show_(){const mine_=++turn,term=g('q').value.trim().replace(/^@/,'').replace(/[^\p{L}\p{N}_ ]/gu,''),names=history_();
+ if(!term&&!names.length){res.textContent='Search for a username \u2661';return}
+ let query=sb.from('profiles').select('*').neq('id',me).limit(20);
+ query=term?query.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`):query.in('username',names);
+ const r=await query;if(mine_!==turn)return;if(r.error){res.textContent='Search didn\u2019t work. Try again.';return}
+ const rows=term?r.data:names.map(n=>r.data.find(p=>p.username===n)).filter(Boolean);
+ fill_(rows);const typed=g('q').value;g('q').value='';render();g('q').value=typed;paint();
+ if(!rows.length){res.textContent=term?'No one by that name. Try another username.':'Search for a username \u2661';return}
+ if(term)return;
+ [...res.querySelectorAll('button')].forEach(b=>{const name=b.querySelector('b').textContent.slice(1),line=el('div','','display:flex;align-items:center'),x=el('span','\u2715','padding:12px;cursor:pointer;color:var(--mute)');
+  x.setAttribute('role','button');x.setAttribute('aria-label','Remove from history');x.onclick=()=>{keep(history_().filter(n=>n!==name));show_()};b.style.flex='1';b.replaceWith(line);line.append(b,x)});
+ const top_=el('div','','display:flex;justify-content:space-between;align-items:center');top_.append(el('b','Recent'),el('a','Clear all'));top_.lastChild.href='#find';top_.lastChild.onclick=e=>{e.preventDefault();keep([]);show_()};res.prepend(top_)}
+// remember who you open from search
+res.addEventListener('click',e=>{const name=e.target.closest('button')?.querySelector('b')?.textContent.slice(1);if(name)keep([name,...history_().filter(n=>n!==name)])},true);
+find=()=>{show_()};g('q').oninput=()=>find();
+addEventListener('hashchange',()=>{if(location.hash==='#find'){g('q').value='';res.textContent='';show_()}});
 })();
