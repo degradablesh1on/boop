@@ -1,5 +1,7 @@
 (function legal(){
 if(!document.getElementById('signup'))return setTimeout(legal,100);
+// watch together lives in its own file
+document.body.append(Object.assign(document.createElement('script'),{src:'watch.js'}));
 // age check at sign up: the date is checked here and never saved
 const form=g('su').closest('form');
 const label=el('label','Date of birth','display:block;text-align:left;margin:0 0 12px;font-size:14px;color:var(--mute)');
@@ -12,7 +14,7 @@ g('signup').addEventListener('submit',e=>{const d=new Date(dob.value),limit=new 
 const text=[['Who can use boop','You need to be 13 or older. Some countries require you to be older, or to have a parent\u2019s permission.'],
  ['What boop keeps','Your email, username, profile, friends, messages, photos, videos, notes, games and reports.'],
  ['Where it is','Data is stored with Supabase. The site is hosted on GitHub Pages and loads fonts from Google and code from jsDelivr.'],
- ['Outside services','GIF searches go to GIPHY. Song searches go to Apple.'],
+ ['Outside services','GIF searches go to GIPHY. Song searches go to Apple. Watch together plays videos from YouTube.'],
  ['Who can see it','Signed-in people can see profiles. Anyone with the link can open a profile picture or banner. Chats are for their members, but they are not end-to-end encrypted, so the person running boop can access them.'],
  ['Be kind','No bullying, harassment, sexual content involving minors, or illegal things. You can block and report people.'],
  ['Deleting your data','Ask the person who runs boop to delete your account.']];
