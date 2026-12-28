@@ -1,5 +1,7 @@
 (function actions(){
 if(typeof chatList!=='function'||!g('rm'))return setTimeout(actions,100);
+// age check and privacy page
+document.body.append(Object.assign(document.createElement('script'),{src:'legal.js'}));
 document.head.append(el('style','#ms [data-id],#rm [data-id]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'));
 const chats_=[{box:g('ms'),screen:'#dm',table:'messages',bubble:r=>r.lastChild.lastChild},{box:g('rm'),screen:'#room',table:'room_messages',bubble:r=>r.lastChild}];
 
@@ -37,9 +39,12 @@ function menu(c,row){close();const id=row.dataset.id,b=c.bubble(row),text=(b.tex
  const item=(t,fn,dark)=>s.append(btn(t,async()=>{close();await fn()},dark));
  item('\u21a9 Reply',()=>c.quote({name,text:text.slice(0,80)}));
  item(row.dataset.pinned?'Unpin':'\ud83d\udccc Pin',async()=>{const r=await from(c.table).update({pinned:!row.dataset.pinned}).eq('id',id);if(r.error)alert(r.error.message);else c.sync()});
- if(b.querySelector('img')===null)item('Copy',()=>navigator.clipboard.writeText(text).catch(()=>{}));
- if(own)item('Unsend',async()=>{if(!confirm('Unsend this message for everyone?'))return;const old=await from(c.table).select('image').eq('id',id).single();
-  const r=await from(c.table).delete().eq('id',id);if(r.error)return alert(r.error.message);if(old.data?.image)await sb.storage.from('chat').remove([old.data.image]);row.remove();c.sync()},true)}
+ if(!b.querySelector('img,video'))item('Copy',()=>navigator.clipboard.writeText(text).catch(()=>{}));
+ // unsending also deletes the photo or video file
+ if(own)item('Unsend',async()=>{if(!confirm('Unsend this message for everyone?'))return;const old=await from(c.table).select('*').eq('id',id).single();
+  const files=[old.data?.image,old.data?.video].filter(Boolean);
+  const r=await from(c.table).delete().eq('id',id);if(r.error)return alert(r.error.message);
+  if(files.length){const gone=await sb.storage.from('chat').remove(files);if(gone.error)alert('Message unsent, but its file could not be deleted.')}row.remove();c.sync()},true)}
 addEventListener('hashchange',()=>{close();chats_.forEach(c=>{c.cancel();c.pin.hidden=true;setTimeout(c.sync,400)})});
 // check for pins and unsent messages while a chat is open
 setInterval(()=>{if(!document.hidden)chats_.forEach(c=>c.sync())},4000);
