@@ -1,5 +1,8 @@
 (function nav(){
 if(typeof chatList!=='function'||!g('ch')||!g('fd'))return setTimeout(nav,100);
+// profiles are locked down: looking someone up by username goes through find_people
+const from=sb.from.bind(sb);
+sb.from=t=>{const q=from(t);if(t!=='profiles')return q;const select=q.select.bind(q);q.select=(cols,...a)=>{const f=select(cols,...a),eq=f.eq.bind(f);f.eq=(c,v)=>c==='username'?sb.rpc('find_people',{names:[v]}).select(cols):eq(c,v);return f};return q};
 // live channels for online, typing and watching are private: the database decides who joins
 const channel=sb.channel.bind(sb);
 sb.channel=(name,opts={})=>channel(name,/^(online$|typing:|watch:)/.test(name)?{...opts,config:{...opts.config,private:true}}:opts);
@@ -31,11 +34,10 @@ const key=()=>'boop-history-'+me;
 const history_=()=>{try{return JSON.parse(localStorage.getItem(key()))||[]}catch{return[]}};
 const keep=list=>{try{localStorage.setItem(key(),JSON.stringify(list.slice(0,10)))}catch{}};
 function fill_(rows){people.length=0;rows.forEach(p=>{pics['@'+p.username]={av:p.avatar_url,ban:p.banner_url};people.push([p.username,p.display_name||p.username,'\ud83d\ude42',p.status||'\u2661',p.bio||''])})}
-async function show_(){const mine_=++turn,term=g('q').value.trim().replace(/^@/,'').replace(/[^\p{L}\p{N}_ ]/gu,''),names=history_();
+async function show_(){const mine_=++turn,term=g('q').value.trim().replace(/^@/,''),names=history_();
  if(!term&&!names.length){res.textContent='Search for a username \u2661';return}
- let query=sb.from('profiles').select('*').neq('id',me).limit(20);
- query=term?query.or(`username.ilike.%${term}%,display_name.ilike.%${term}%`):query.in('username',names);
- const r=await query;if(mine_!==turn)return;if(r.error){res.textContent='Search didn\u2019t work. Try again.';return}
+ if(term.length===1){res.textContent='Type at least 2 letters';return}
+ const r=await sb.rpc('find_people',term?{term}:{names});if(mine_!==turn)return;if(r.error){res.textContent='Search didn\u2019t work. Try again.';return}
  const rows=term?r.data:names.map(n=>r.data.find(p=>p.username===n)).filter(Boolean);
  fill_(rows);const typed=g('q').value;g('q').value='';render();g('q').value=typed;paint();
  if(!rows.length){res.textContent=term?'No one by that name. Try another username.':'Search for a username \u2661';return}
