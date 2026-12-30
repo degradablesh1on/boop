@@ -11,9 +11,16 @@ const box=el('div','','height:190px;overflow-y:auto;overscroll-behavior:contain;
 const bar=el('button','','border:0;background:none;color:var(--mute);text-align:left;padding:0 6px');bar.type='button';bar.hidden=true;
 const unquote=()=>{quote=null;bar.hidden=true};bar.onclick=unquote;
 const form=el('form','','display:flex;gap:8px');form.dataset.side=1;
-const input=el('input','','flex:1;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:99px;padding:0 18px;background:none;color:var(--ink)');input.placeholder='Message\u2026';input.maxLength=500;
+const input=el('input','','flex:1;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:99px;padding:0 18px;background:none;color:var(--ink)');input.placeholder='Message\u2026';input.maxLength=500;input.enterKeyHint='send';input.autocomplete='off';
 const send=btn('Send',null,true);send.type='submit';send.onpointerdown=e=>e.preventDefault();form.append(input,send);
 const note=el('small','Tap a message to reply','margin:0;color:var(--mute)');panel.append(note,box,bar,form);
+
+// a game redraws its board after each move: keep the chat in place so the keyboard stays open
+const game=g('game');
+Object.defineProperty(game,'textContent',{configurable:true,set(){[...this.childNodes].forEach(n=>{if(n!==panel)n.remove()})}});
+game.append=(...nodes)=>{for(const n of nodes)game.insertBefore(n,panel.parentElement===game&&n!==panel?panel:null)};
+// bring the message box into view when the keyboard opens
+input.onfocus=()=>setTimeout(()=>form.scrollIntoView({block:'nearest',behavior:'smooth'}),300);
 
 const toEnd=()=>box.scrollTop=box.scrollHeight;
 function bubble(body,reply,own,name){const d=el('div','','flex:none;max-width:82%;padding:7px 12px;border-radius:16px;overflow-wrap:anywhere;cursor:pointer;'+(own?'align-self:flex-end;background:var(--ink);color:var(--bg)':'align-self:flex-start;background:var(--soft)'));
@@ -34,7 +41,6 @@ async function load(){if(!key||document.hidden)return;if(busy){again=true;return
  const need=[...new Set(r.data.map(x=>x.from_id))].filter(u=>!names[u]);if(need.length)(await people_(need)).forEach(p=>names[p.id]=p.username);if(now!==key)return;
  const end=box.scrollHeight-box.scrollTop-box.clientHeight<60;let added=false;
  for(const x of r.data.reverse()){if(seen.has(x.id))continue;const own=x.from_id===me;
-  // skip your own message while it is still on its way
   if(own&&[...box.children].some(c=>c.style.opacity==='0.55'))continue;
   seen.add(x.id);box.append(bubble(x.body,x.reply,own,'@'+(names[x.from_id]||'someone')));added=true}
  if(added&&end)toEnd()}finally{busy=false;if(again){again=false;load()}}}
@@ -52,6 +58,5 @@ function tick(){const h=location.hash,page=h==='#game'?g('game'):h==='#party'?g(
   const old=page.querySelector('form:not([data-side])');if(old){old.style.display='none';old.previousElementSibling.style.display='none'}
   const frame=page.querySelector('.screen')?.parentElement;if(frame&&!page.querySelector('[data-full]')){const b=btn('\u26f6 Full screen',async()=>{try{await frame.requestFullscreen();await screen.orientation.lock('landscape')}catch{}});b.dataset.full=1;b.style.cssText+=';display:block;margin:10px auto 0';frame.after(b)}}}
 setInterval(tick,500);
-// a backup check in case the live connection drops
 setInterval(load,4000);addEventListener('online',load);document.addEventListener('visibilitychange',load);
 })();
