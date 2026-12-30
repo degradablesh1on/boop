@@ -1,7 +1,7 @@
 (function quick(){
 if(!document.getElementById('rm'))return setTimeout(quick,100);
-// room extras, DM themes, mute and invite links
-document.body.append(Object.assign(document.createElement('script'),{src:'more.js'}));
+// room extras, DM themes, mute, invite links, and chat beside games and videos
+for(const src of ['more.js','sidechat.js'])document.body.append(Object.assign(document.createElement('script'),{src}));
 const split=s=>[...new Intl.Segmenter().segment(s)].map(x=>x.segment).filter(x=>/\p{Extended_Pictographic}/u.test(x)&&x.length<=8);
 const favs=()=>{const saved=split(localStorage.getItem('boop-favs')||'');return saved.length?saved:split('\u2764\ufe0f\ud83d\ude02\ud83d\ude2d\ud83d\ude2e\ud83d\udd25\ud83d\udc4d')};
 const kind=box=>box.id==='ms'?'dm':'room';
