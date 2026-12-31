@@ -1,5 +1,15 @@
 (function quick(){
 if(!document.getElementById('rm'))return setTimeout(quick,100);
+// games and watch parties: video or board on top, chat takes the rest
+const P='#party.on',G='#game.on',T=':has(form[data-side] input:focus)',CHAT='>div:has(>form[data-side])';
+document.head.append(el('style',
+ `${P},${G}{position:fixed;inset:0;height:auto;min-height:0;margin:0 auto;padding:10px 16px;overflow-y:auto}${P}>*,${G}>*{flex:none}`+
+ `${P}${CHAT},${G}${CHAT}{flex:1 0 140px;min-height:0;margin-top:6px!important}${P}${CHAT}>div:not(:has(*)),${P}${CHAT}>div:first-of-type,${G}${CHAT}>div:first-of-type{flex:1 1 0;height:auto!important;min-height:0}`+
+ // while typing, hide the extras so the video or board stays visible
+ `${P}${T}>div:has(>button),${P}${T}>[data-full],${P}${T}${CHAT}>small{display:none}${P}${T}${CHAT}{flex:1 1 0}`+
+ `${G}${T}>div:not(:has(>button[aria-label])):not(:has(>form)),${G}${T}>button,${G}${T}${CHAT}>small,${G}${T}>.back{display:none}${G}${T}${CHAT}{flex:1 1 0}${G}${T}>h1{font-size:15px;margin:0}`+
+ `${G}${T}>div:has(>button[aria-label]){grid-template-columns:repeat(3,48px)!important;gap:5px!important;margin:4px 0!important;justify-content:center}${G}${T}>div:has(>button[aria-label])>button{height:48px!important;font-size:24px!important;border-width:2px!important;border-radius:12px!important}`+
+ `${G}${T}>div:has(>button[aria-label]:nth-child(10)){grid-template-columns:repeat(7,26px)!important;padding:4px!important;gap:3px!important}${G}${T}>div:has(>button[aria-label]:nth-child(10))>button{height:26px!important;font-size:14px!important;border-radius:50%!important}`));
 // room extras, DM themes, mute, invite links, and chat beside games and videos
 for(const src of ['more.js','sidechat.js'])document.body.append(Object.assign(document.createElement('script'),{src}));
 const split=s=>[...new Intl.Segmenter().segment(s)].map(x=>x.segment).filter(x=>/\p{Extended_Pictographic}/u.test(x)&&x.length<=8);
